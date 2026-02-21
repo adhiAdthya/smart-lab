@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}App Blocklist{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">App Blocklist</h1>
+  <p class="page-subtitle">Applications that will be auto-closed on student machines</p>
+</div>
+
+<div class="row-2col">
+  <!-- Add entry -->
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Add Blocked App</h2></div>
+    <form method="POST" action="{{ url_for('admin.add_blocklist') }}" class="form-body">
+      <div class="form-group">
+        <label class="form-label">Select Lab</label>
+        <select class="form-control" name="lab_id" required>
+          <option value="">Choose a lab...</option>
+          {% for lab in labs %}
+          <option value="{{ lab.id }}">{{ lab.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">App/Process Name</label>
+        <input class="form-control" name="app_name" placeholder="e.g. notepad.exe, chrome.exe" required />
+      </div>
+      <button type="submit" class="btn btn-danger">🚫 Add to Blocklist</button>
+    </form>
+  </div>
+
+  <!-- Current entries -->
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Current Blocklist</h2></div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>App Name</th><th>Lab</th><th>Added</th><th></th></tr></thead>
+        <tbody>
+          {% for entry in entries %}
+          <tr>
+            <td><code>{{ entry.app_name }}</code></td>
+            <td>{{ entry.lab.name }}</td>
+            <td class="text-muted">{{ entry.added_at.strftime('%Y-%m-%d') }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('admin.delete_blocklist', entry_id=entry.id) }}" style="display:inline">
+                <button class="btn btn-sm btn-danger">Remove</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="text-center text-muted">No entries</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
