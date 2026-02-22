@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Admin Dashboard</h1>
+  <p class="page-subtitle">System overview at a glance</p>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon">🏛️</div>
+    <div class="stat-value">{{ total_labs }}</div>
+    <div class="stat-label">Total Labs</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">👥</div>
+    <div class="stat-value">{{ total_users }}</div>
+    <div class="stat-label">Total Users</div>
+  </div>
+  <div class="stat-card stat-card-warning">
+    <div class="stat-icon">📋</div>
+    <div class="stat-value">{{ pending_requests }}</div>
+    <div class="stat-label">Pending Requests</div>
+  </div>
+  <div class="stat-card stat-card-success">
+    <div class="stat-icon">🟢</div>
+    <div class="stat-value">{{ active_checkins }}</div>
+    <div class="stat-label">Active Check-ins</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">📅</div>
+    <div class="stat-value">{{ today_sessions }}</div>
+    <div class="stat-label">Today's Sessions</div>
+  </div>
+</div>
+
+<div class="card mt-4">
+  <div class="card-header">
+    <h2 class="card-title">Recent Activity Logs</h2>
+    <a href="{{ url_for('admin.logs') }}" class="btn btn-sm btn-outline">View All</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Type</th>
+          <th>Content</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in recent_logs %}
+        <tr>
+          <td class="text-muted">{{ log.timestamp.strftime('%H:%M:%S') }}</td>
+          <td><span class="badge badge-{{ log.log_type }}">{{ log.log_type }}</span></td>
+          <td>{{ log.content }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="text-center text-muted">No activity yet</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="quick-links mt-4">
+  <a href="{{ url_for('admin.requests_view') }}" class="quick-link">
+    <span class="ql-icon">📋</span>
+    <span>Review Requests</span>
+    {% if pending_requests > 0 %}
+    <span class="badge-count">{{ pending_requests }}</span>
+    {% endif %}
+  </a>
+  <a href="{{ url_for('admin.labs') }}" class="quick-link">
+    <span class="ql-icon">🏛️</span>
+    <span>Manage Labs</span>
+  </a>
+  <a href="{{ url_for('admin.users') }}" class="quick-link">
+    <span class="ql-icon">👥</span>
+    <span>Manage Users</span>
+  </a>
+  <a href="{{ url_for('admin.blocklist') }}" class="quick-link">
+    <span class="ql-icon">🚫</span>
+    <span>App Blocklist</span>
+  </a>
+</div>
+{% endblock %}
