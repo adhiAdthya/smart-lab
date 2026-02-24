@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Manage Labs{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Manage Labs</h1>
+  <button class="btn btn-primary" onclick="toggleModal('create-lab-modal')">+ New Lab</button>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr><th>Lab Name</th><th>Location</th><th>Capacity</th><th>Assigned Tutor</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for lab in labs %}
+        <tr>
+          <td><strong>{{ lab.name }}</strong></td>
+          <td>{{ lab.location }}</td>
+          <td>{{ lab.capacity }}</td>
+          <td>{{ lab.tutor.name if lab.tutor else '—' }}</td>
+          <td class="actions-cell">
+            <button class="btn btn-sm btn-outline" onclick="openEditLab({{ lab.id }}, '{{ lab.name }}', '{{ lab.location }}', {{ lab.capacity }}, {{ lab.tutor_id or 'null' }})">Edit</button>
+            <form method="POST" action="{{ url_for('admin.delete_lab', lab_id=lab.id) }}" style="display:inline" onsubmit="return confirm('Delete this lab?')">
+              <button class="btn btn-sm btn-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted">No labs created yet</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Create Lab Modal -->
+<div class="modal-overlay" id="create-lab-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Create New Lab</h3>
+      <button class="modal-close" onclick="toggleModal('create-lab-modal')">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin.create_lab') }}">
+      <div class="form-group">
+        <label class="form-label">Lab Name</label>
+        <input class="form-control" name="name" required placeholder="e.g. Lab A - Programming" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Location</label>
+        <input class="form-control" name="location" required placeholder="e.g. Block 1, Room 101" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Capacity</label>
+        <input class="form-control" name="capacity" type="number" value="30" min="1" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Assign Tutor</label>
+        <select class="form-control" name="tutor_id">
+          <option value="">— None —</option>
+          {% for t in tutors %}
+          <option value="{{ t.id }}">{{ t.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="toggleModal('create-lab-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Lab</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Lab Modal -->
+<div class="modal-overlay" id="edit-lab-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Edit Lab</h3>
+      <button class="modal-close" onclick="toggleModal('edit-lab-modal')">✕</button>
+    </div>
+    <form method="POST" id="edit-lab-form" action="">
+      <div class="form-group">
+        <label class="form-label">Lab Name</label>
+        <input class="form-control" name="name" id="edit-lab-name" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Location</label>
+        <input class="form-control" name="location" id="edit-lab-location" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Capacity</label>
+        <input class="form-control" name="capacity" id="edit-lab-capacity" type="number" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Assign Tutor</label>
+        <select class="form-control" name="tutor_id" id="edit-lab-tutor">
+          <option value="">— None —</option>
+          {% for t in tutors %}
+          <option value="{{ t.id }}">{{ t.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="toggleModal('edit-lab-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function toggleModal(id) {
+  const m = document.getElementById(id);
+  m.classList.toggle('active');
+}
+function openEditLab(id, name, location, capacity, tutorId) {
+  document.getElementById('edit-lab-form').action = `/admin/labs/${id}/edit`;
+  document.getElementById('edit-lab-name').value = name;
+  document.getElementById('edit-lab-location').value = location;
+  document.getElementById('edit-lab-capacity').value = capacity;
+  const sel = document.getElementById('edit-lab-tutor');
+  sel.value = tutorId || '';
+  toggleModal('edit-lab-modal');
+}
+</script>
+{% endblock %}
