@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Activity Logs{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Activity Logs</h1>
+</div>
+
+<div class="card mb-3">
+  <form method="GET" action="{{ url_for('admin.logs') }}" class="filter-row">
+    <label class="form-label">Filter by type:</label>
+    <select name="type" class="form-control form-control-sm" onchange="this.form.submit()">
+      <option value="">All Types</option>
+      {% for t in ['app_open', 'app_blocked', 'help', 'keystroke_sample'] %}
+      <option value="{{ t }}" {% if log_type == t %}selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+<div class="row-2col">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Activity Logs</h2></div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Time</th><th>Type</th><th>Content</th></tr></thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td class="text-muted">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            <td><span class="badge badge-{{ log.log_type }}">{{ log.log_type }}</span></td>
+            <td>{{ log.content }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" class="text-center text-muted">No logs</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Help Requests</h2></div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Time</th><th>Query</th><th>Status</th><th>Response</th></tr></thead>
+        <tbody>
+          {% for hr in help_reqs %}
+          <tr>
+            <td class="text-muted">{{ hr.timestamp.strftime('%H:%M:%S') }}</td>
+            <td>{{ hr.question }}</td>
+            <td><span class="badge badge-status-{{ hr.status }}">{{ hr.status }}</span></td>
+            <td>{{ hr.response or '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="text-center text-muted">No help requests</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
