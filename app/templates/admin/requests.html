@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Lab Requests{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Lab Requests</h1>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr><th>Student</th><th>Lab</th><th>Date</th><th>Reason</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for req in requests %}
+        <tr>
+          <td><strong>{{ req.student.name }}</strong><br><span class="text-muted">{{ req.student.student_id }}</span></td>
+          <td>{{ req.lab.name }}</td>
+          <td>{{ req.requested_date }}</td>
+          <td>{{ req.reason }}</td>
+          <td>
+            <span class="badge badge-status-{{ req.status }}">{{ req.status | capitalize }}</span>
+            {% if req.admin_note %}
+            <div class="text-muted mt-1">Note: {{ req.admin_note }}</div>
+            {% endif %}
+          </td>
+          <td class="actions-cell">
+            {% if req.status == 'pending' %}
+            <form method="POST" action="{{ url_for('admin.approve_request', req_id=req.id) }}" style="display:inline">
+              <input name="note" placeholder="Note (optional)" class="form-control-inline" />
+              <button class="btn btn-sm btn-success">Approve</button>
+            </form>
+            <form method="POST" action="{{ url_for('admin.reject_request', req_id=req.id) }}" style="display:inline">
+              <input name="note" placeholder="Note (optional)" class="form-control-inline" />
+              <button class="btn btn-sm btn-danger">Reject</button>
+            </form>
+            {% else %}
+            <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted">No requests found</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
