@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Manage Users{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Manage Users</h1>
+  <button class="btn btn-primary" onclick="toggleModal('create-user-modal')">+ Add User</button>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr><th>Name</th><th>Email</th><th>Student ID</th><th>Role</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td><strong>{{ u.name }}</strong></td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.student_id or '—' }}</td>
+          <td><span class="badge badge-role-{{ u.role }}">{{ u.role | capitalize }}</span></td>
+          <td>
+            {% if u.id != current_user.id %}
+            <form method="POST" action="{{ url_for('admin.delete_user', user_id=u.id) }}" style="display:inline" onsubmit="return confirm('Delete user {{ u.name }}?')">
+              <button class="btn btn-sm btn-danger">Delete</button>
+            </form>
+            {% else %}
+            <span class="text-muted">You</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted">No users found</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal-overlay" id="create-user-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Add New User</h3>
+      <button class="modal-close" onclick="toggleModal('create-user-modal')">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin.create_user') }}">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input class="form-control" name="name" required placeholder="Full name" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-control" name="email" type="email" required placeholder="email@example.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Student ID <span class="text-muted">(for students)</span></label>
+        <input class="form-control" name="student_id" placeholder="e.g. MCA2024001" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Role</label>
+        <select class="form-control" name="role">
+          <option value="student">Student</option>
+          <option value="tutor">Tutor</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-control" name="password" type="password" value="password123" />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="toggleModal('create-user-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create User</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function toggleModal(id) { document.getElementById(id).classList.toggle('active'); }
+</script>
+{% endblock %}
