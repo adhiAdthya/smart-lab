@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login | SmartLab Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="login-body">
+  <div class="login-container">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-icon">🔬</div>
+        <h1 class="login-title">SmartLab Monitor</h1>
+        <p class="login-subtitle">Smart Lab Monitoring & Scheduling System</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth.login') }}" class="login-form">
+        <div class="form-group">
+          <label class="form-label" for="email">Email Address</label>
+          <input
+            class="form-control"
+            type="email"
+            id="email"
+            name="email"
+            placeholder="Enter your email"
+            required
+            autocomplete="email"
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input
+            class="form-control"
+            type="password"
+            id="password"
+            name="password"
+            placeholder="Enter your password"
+            required
+            autocomplete="current-password"
+          />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+
+      <div class="login-demo-box">
+        <p class="demo-title">Demo Credentials</p>
+        <div class="demo-grid">
+          <div class="demo-item">
+            <span class="demo-role">Admin</span>
+            <code>admin@lab.com / admin123</code>
+          </div>
+          <div class="demo-item">
+            <span class="demo-role">Tutor</span>
+            <code>tutor1@lab.com / tutor123</code>
+          </div>
+          <div class="demo-item">
+            <span class="demo-role">Student</span>
+            <code>student1@lab.com / student123</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
