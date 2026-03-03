@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Smart Lab Monitor{% endblock %} | SmartLab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-icon">🔬</span>
+        <span class="brand-name">SmartLab</span>
+      </div>
+      <nav class="sidebar-nav">
+        {% if current_user.is_authenticated %}
+          <div class="nav-user">
+            <div class="nav-user-avatar">{{ current_user.name[0] }}</div>
+            <div>
+              <div class="nav-user-name">{{ current_user.name }}</div>
+              <div class="nav-user-role">{{ current_user.role | capitalize }}</div>
+            </div>
+          </div>
+          <hr class="nav-divider" />
+
+          {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('admin.dashboard') }}" class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+              <span>📊</span> Dashboard
+            </a>
+            <a href="{{ url_for('admin.labs') }}" class="nav-link {% if request.endpoint == 'admin.labs' %}active{% endif %}">
+              <span>🏛️</span> Labs
+            </a>
+            <a href="{{ url_for('admin.users') }}" class="nav-link {% if request.endpoint == 'admin.users' %}active{% endif %}">
+              <span>👥</span> Users
+            </a>
+            <a href="{{ url_for('admin.requests_view') }}" class="nav-link {% if request.endpoint == 'admin.requests_view' %}active{% endif %}">
+              <span>📋</span> Requests
+            </a>
+            <a href="{{ url_for('admin.blocklist') }}" class="nav-link {% if request.endpoint == 'admin.blocklist' %}active{% endif %}">
+              <span>🚫</span> Blocklist
+            </a>
+            <a href="{{ url_for('admin.logs') }}" class="nav-link {% if request.endpoint == 'admin.logs' %}active{% endif %}">
+              <span>📜</span> Logs
+            </a>
+
+          {% elif current_user.role == 'tutor' %}
+            <a href="{{ url_for('tutor.dashboard') }}" class="nav-link {% if request.endpoint == 'tutor.dashboard' %}active{% endif %}">
+              <span>📊</span> Dashboard
+            </a>
+            <a href="{{ url_for('tutor.schedule') }}" class="nav-link {% if request.endpoint == 'tutor.schedule' %}active{% endif %}">
+              <span>📅</span> Schedule
+            </a>
+
+          {% elif current_user.role == 'student' %}
+            <a href="{{ url_for('student.dashboard') }}" class="nav-link {% if request.endpoint == 'student.dashboard' %}active{% endif %}">
+              <span>📊</span> Dashboard
+            </a>
+            <a href="{{ url_for('student.request_lab') }}" class="nav-link {% if request.endpoint == 'student.request_lab' %}active{% endif %}">
+              <span>📝</span> Request Lab
+            </a>
+          {% endif %}
+
+          <hr class="nav-divider" />
+          <a href="{{ url_for('auth.logout') }}" class="nav-link nav-link-danger">
+            <span>🚪</span> Logout
+          </a>
+        {% endif %}
+      </nav>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main-content">
+      <div class="content-inner">
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-container">
+              {% for category, message in messages %}
+                <div class="flash flash-{{ category }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+
+  <!-- Socket.IO -->
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
