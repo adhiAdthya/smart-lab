@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">My Dashboard</h1>
+  <p class="page-subtitle">Welcome, {{ current_user.name }} ({{ current_user.student_id }})</p>
+</div>
+
+{% if active_checkin %}
+<div class="card card-success mb-3">
+  <div class="card-header">
+    <h2 class="card-title">🟢 You are currently checked in</h2>
+  </div>
+  <p class="p-3">Session: <strong>{{ active_checkin.session.lab.name }}</strong> · {{ active_checkin.session.topic or 'Lab Session' }}</p>
+  <div class="p-3">
+    <a href="{{ url_for('student.session_view', checkin_id=active_checkin.id) }}" class="btn btn-primary">Go to Session</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="row-2col mt-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Upcoming Sessions</h2>
+    </div>
+    {% for sess in upcoming_sessions %}
+    <div class="session-item">
+      <div class="session-date-badge">{{ sess.date.strftime('%d %b') }}</div>
+      <div>
+        <div class="session-topic">{{ sess.topic or 'Lab Session' }}</div>
+        <div class="text-muted">{{ sess.lab.name }} · {{ sess.start_time.strftime('%H:%M') }}–{{ sess.end_time.strftime('%H:%M') }}</div>
+        <div class="text-muted">Tutor: {{ sess.tutor.name }}</div>
+      </div>
+    </div>
+    {% else %}
+    <p class="text-muted p-3">No upcoming sessions scheduled.</p>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">My Lab Requests</h2>
+      <a href="{{ url_for('student.request_lab') }}" class="btn btn-sm btn-primary">New Request</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Lab</th><th>Date</th><th>Status</th><th>Note</th></tr></thead>
+        <tbody>
+          {% for req in my_requests %}
+          <tr>
+            <td>{{ req.lab.name }}</td>
+            <td>{{ req.requested_date }}</td>
+            <td><span class="badge badge-status-{{ req.status }}">{{ req.status | capitalize }}</span></td>
+            <td class="text-muted">{{ req.admin_note or '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="text-center text-muted">No requests made yet</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
