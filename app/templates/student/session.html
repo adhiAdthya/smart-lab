@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Active Session{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Active Session</h1>
+    <p class="page-subtitle">{{ checkin.session.lab.name }} · {{ checkin.session.topic or 'Lab Session' }}</p>
+  </div>
+</div>
+
+<div class="row-2col">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Session Info</h2></div>
+    <div class="info-list p-3">
+      <div class="info-row"><span>Lab</span><strong>{{ checkin.session.lab.name }}</strong></div>
+      <div class="info-row"><span>Tutor</span><strong>{{ checkin.session.tutor.name }}</strong></div>
+      <div class="info-row"><span>Topic</span><strong>{{ checkin.session.topic or '—' }}</strong></div>
+      <div class="info-row"><span>Checked In</span><strong>{{ checkin.check_in_time.strftime('%H:%M:%S') }}</strong></div>
+      <div class="info-row">
+        <span>Check-in ID</span>
+        <span style="display:flex;align-items:center;gap:8px;">
+          <code style="font-size:15px;padding:4px 10px;">{{ checkin.id }}</code>
+          <small class="text-muted">← use this for the agent</small>
+        </span>
+      </div>
+    </div>
+
+    <!-- Agent command hint -->
+    <div style="background:var(--bg-primary);border-top:1px solid var(--border);padding:12px 14px;">
+      <p style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">▶ Run on student machine:</p>
+      <code style="font-size:11px;background:rgba(108,99,255,0.08);padding:6px 10px;border-radius:6px;display:block;word-break:break-all;">
+        python agent.py --lab-id {{ checkin.session.lab_id }} --checkin-id {{ checkin.id }} --server http://&lt;server-ip&gt;:5000
+      </code>
+    </div>
+
+    <!-- Actions -->
+    <div class="p-3" style="display:flex;flex-direction:column;gap:10px;">
+      <button class="btn btn-warning btn-lg btn-full" onclick="toggleModal('help-modal')">
+        🆘 Request Help from Tutor
+      </button>
+      <button class="btn btn-danger btn-full" onclick="toggleModal('checkout-modal')">
+        🚪 Check Out
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">My Help Requests</h2></div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Time</th><th>Query</th><th>Status</th><th>Response</th></tr></thead>
+        <tbody>
+          {% for hr in help_reqs %}
+          <tr>
+            <td class="text-muted">{{ hr.timestamp.strftime('%H:%M') }}</td>
+            <td>{{ hr.question }}</td>
+            <td><span class="badge badge-status-{{ hr.status }}">{{ hr.status }}</span></td>
+            <td>{{ hr.response or '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="text-center text-muted">No help requests sent yet</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Help Modal -->
+<div class="modal-overlay" id="help-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🆘 Ask for Help</h3>
+      <button class="modal-close" onclick="toggleModal('help-modal')">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('student.send_help', checkin_id=checkin.id) }}">
+      <div class="form-group">
+        <label class="form-label">Describe your issue or question</label>
+        <textarea class="form-control" name="query" rows="5" placeholder="e.g. I'm getting an IndexError on line 42..." required></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="toggleModal('help-modal')">Cancel</button>
+        <button type="submit" class="btn btn-warning">Send Help Request</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Checkout Confirmation Modal -->
+<div class="modal-overlay" id="checkout-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🚪 Confirm Check Out</h3>
+      <button class="modal-close" onclick="toggleModal('checkout-modal')">✕</button>
+    </div>
+    <p style="color:var(--text-secondary);margin-bottom:20px;">
+      Are you sure you want to check out of this session?<br>
+      Your tutor will be notified automatically.
+    </p>
+    <form method="POST" action="{{ url_for('student.checkout', checkin_id=checkin.id) }}">
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="toggleModal('checkout-modal')">Cancel</button>
+        <button type="submit" class="btn btn-danger">Yes, Check Out</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function toggleModal(id) { document.getElementById(id).classList.toggle('active'); }
+</script>
+{% endblock %}
