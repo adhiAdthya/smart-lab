@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Tutor Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Tutor Dashboard</h1>
+  <p class="page-subtitle">Welcome, {{ current_user.name }}</p>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon">🏛️</div>
+    <div class="stat-value">{{ my_labs | length }}</div>
+    <div class="stat-label">Your Labs</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">📅</div>
+    <div class="stat-value">{{ upcoming | length }}</div>
+    <div class="stat-label">Upcoming Sessions</div>
+  </div>
+  <div class="stat-card stat-card-warning">
+    <div class="stat-icon">🆘</div>
+    <div class="stat-value">{{ pending_help }}</div>
+    <div class="stat-label">Pending Help Requests</div>
+  </div>
+</div>
+
+<div class="row-2col mt-4">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Assigned Labs</h2>
+    </div>
+    {% for lab in my_labs %}
+    <div class="lab-item">
+      <div>
+        <div class="lab-name">{{ lab.name }}</div>
+        <div class="text-muted">{{ lab.location }} · Capacity {{ lab.capacity }}</div>
+      </div>
+    </div>
+    {% else %}
+    <p class="text-muted p-3">No labs assigned yet.</p>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Upcoming Sessions</h2>
+      <a href="{{ url_for('tutor.schedule') }}" class="btn btn-sm btn-outline">Manage</a>
+    </div>
+    {% for sess in upcoming[:5] %}
+    <div class="session-item">
+      <div class="session-date-badge">{{ sess.date.strftime('%d %b') }}</div>
+      <div>
+        <div class="session-topic">{{ sess.topic or 'Lab Session' }}</div>
+        <div class="text-muted">{{ sess.lab.name }} · {{ sess.start_time.strftime('%H:%M') }} – {{ sess.end_time.strftime('%H:%M') }}</div>
+      </div>
+      <a href="{{ url_for('tutor.monitor', session_id=sess.id) }}" class="btn btn-sm btn-primary ml-auto">Monitor</a>
+    </div>
+    {% else %}
+    <p class="text-muted p-3">No upcoming sessions.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
