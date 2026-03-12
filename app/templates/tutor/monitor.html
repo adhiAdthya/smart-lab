@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Live Monitor - {{ session.topic or 'Session' }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Live Monitor</h1>
+    <p class="page-subtitle">{{ session.lab.name }} · {{ session.topic or 'Session' }} · {{ session.date }} {{ session.start_time.strftime('%H:%M') }}–{{ session.end_time.strftime('%H:%M') }}</p>
+  </div>
+  <div class="live-badge">
+    <span class="live-dot"></span> LIVE
+  </div>
+</div>
+
+<!-- Manual check-in form -->
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title">Manual Check-In</h3></div>
+  <form method="POST" action="{{ url_for('tutor.manual_checkin', session_id=session.id) }}" class="inline-form">
+    <input class="form-control" name="student_id_field" placeholder="Enter Student ID or email" required />
+    <button class="btn btn-primary">Check In</button>
+  </form>
+</div>
+
+<!-- Help Requests -->
+{% if help_reqs %}
+<div class="card mb-3 card-warning">
+  <div class="card-header"><h3 class="card-title">🆘 Pending Help Requests</h3></div>
+  <div id="help-requests-list">
+    {% for hr in help_reqs %}
+    <div class="help-request-item" id="help-{{ hr.id }}">
+      <div>
+        <strong>{{ hr.checkin.student.name }}</strong>
+        <span class="text-muted">({{ hr.timestamp.strftime('%H:%M:%S') }})</span>
+        <p class="help-query">{{ hr.question }}</p>
+      </div>
+      <form method="POST" action="{{ url_for('tutor.respond_help', help_id=hr.id) }}" class="help-respond-form">
+        <input class="form-control" name="response" placeholder="Type response..." required />
+        <button class="btn btn-sm btn-success">Respond</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% else %}
+<div id="help-requests-container" style="display:none" class="card mb-3 card-warning">
+  <div class="card-header"><h3 class="card-title">🆘 Pending Help Requests</h3></div>
+  <div id="help-requests-list"></div>
+</div>
+{% endif %}
+
+<!-- Student Grid -->
+<h2 class="section-title">Active Students ({{ checkins | length }})</h2>
+<div class="student-grid" id="student-grid">
+  {% for ci in checkins %}
+  <div class="student-card" id="student-card-{{ ci.id }}">
+    <div class="student-card-header">
+      <div class="student-avatar">{{ ci.student.name[0] }}</div>
+      <div>
+        <div class="student-name">{{ ci.student.name }}</div>
+        <div class="text-muted">{{ ci.student.student_id }}</div>
+        <div class="text-muted">In: {{ ci.check_in_time.strftime('%H:%M:%S') }}</div>
+      </div>
+      <form method="POST" action="{{ url_for('tutor.manual_checkout', checkin_id=ci.id) }}" class="checkout-form ml-auto" onsubmit="return confirm('Check out {{ ci.student.name }}?')">
+        <input name="comment" placeholder="Comment (optional)" class="form-control form-control-sm" />
+        <button class="btn btn-sm btn-danger">Check Out</button>
+      </form>
+    </div>
+    <div class="activity-feed" id="feed-{{ ci.id }}">
+      {% set recent = ci.logs[-5:] if ci.logs else [] %}
+      {% for log in recent | reverse %}
+      <div class="activity-entry activity-{{ log.log_type }}">
+        <span class="badge badge-{{ log.log_type }}">{{ log.log_type }}</span>
+        <span>{{ log.content }}</span>
+        <span class="text-muted">{{ log.timestamp.strftime('%H:%M:%S') }}</span>
+      </div>
+      {% else %}
+      <p class="text-muted no-activity">No activity yet</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="empty-state" id="empty-state">
+    <p>No students checked in yet.</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const sessionId = {{ session.id }};
+const socket = io();
+
+socket.on('connect', function() {
+  socket.emit('join_session', { session_id: sessionId });
+  console.log('Joined session room', sessionId);
+});
+
+socket.on('new_activity', function(data) {
+  if (data.session_id !== sessionId) return;
+  const feed = document.getElementById('feed-' + data.checkin_id);
+  if (!feed) return;
+  const noAct = feed.querySelector('.no-activity');
+  if (noAct) noAct.remove();
+  const entry = document.createElement('div');
+  entry.className = `activity-entry activity-${data.log_type} new-entry`;
+  entry.innerHTML = `<span class="badge badge-${data.log_type}">${data.log_type}</span> <span>${data.content}</span> <span class="text-muted">${data.timestamp}</span>`;
+  feed.prepend(entry);
+  // Keep feed trimmed
+  const entries = feed.querySelectorAll('.activity-entry');
+  if (entries.length > 10) entries[entries.length - 1].remove();
+});
+
+socket.on('new_help', function(data) {
+  if (data.session_id !== sessionId) return;
+  // Show container if hidden
+  const container = document.getElementById('help-requests-container');
+  if (container) container.style.display = '';
+  const list = document.getElementById('help-requests-list');
+  if (!list) return;
+  const item = document.createElement('div');
+  item.className = 'help-request-item';
+  item.id = 'help-' + data.help_id;
+  item.innerHTML = `
+    <div>
+      <strong>${data.student}</strong>
+      <span class="text-muted">(${data.timestamp})</span>
+      <p class="help-query">${data.query}</p>
+    </div>
+    <form method="POST" action="/tutor/help/${data.help_id}/respond" class="help-respond-form">
+      <input class="form-control" name="response" placeholder="Type response..." required />
+      <button class="btn btn-sm btn-success">Respond</button>
+    </form>`;
+  list.prepend(item);
+  // Flash the card
+  const card = document.getElementById(`student-card-${data.checkin_id}`);
+  if (card) { card.classList.add('help-alert'); setTimeout(() => card.classList.remove('help-alert'), 3000); }
+});
+
+socket.on('student_checkin', function(data) {
+  if (data.session_id !== sessionId) return;
+  const grid = document.getElementById('student-grid');
+  const empty = document.getElementById('empty-state');
+  if (empty) empty.remove();
+  const card = document.createElement('div');
+  card.className = 'student-card new-entry';
+  card.id = 'student-card-' + data.checkin_id;
+  card.innerHTML = `
+    <div class="student-card-header">
+      <div class="student-avatar">${data.student[0]}</div>
+      <div>
+        <div class="student-name">${data.student}</div>
+        <div class="text-muted">${data.student_id_field || ''}</div>
+      </div>
+    </div>
+    <div class="activity-feed" id="feed-${data.checkin_id}">
+      <p class="text-muted no-activity">No activity yet</p>
+    </div>`;
+  grid.prepend(card);
+});
+
+socket.on('student_checkout', function(data) {
+  if (data.session_id !== sessionId) return;
+  const card = document.getElementById('student-card-' + data.checkin_id);
+  if (card) { card.classList.add('checked-out'); setTimeout(() => card.remove(), 1500); }
+});
+</script>
+{% endblock %}
